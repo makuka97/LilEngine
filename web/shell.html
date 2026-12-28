@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Wilderness 3D</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: fixed;
+      background: #101820;
+      font-family: system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    #canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+      outline: none;
+    }
+    #loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, #2d4c6e 0%, #142230 100%);
+      color: #eef5fc;
+      gap: 14px;
+      z-index: 10;
+    }
+    #bar-wrap {
+      width: 240px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    #bar-fill {
+      width: 0%;
+      height: 100%;
+      background: #67c7eb;
+      transition: width 0.15s ease;
+    }
+  </style>
+</head>
+<body>
+  <div id="loader">
+    <div style="font-size: 20px; font-weight: 700; letter-spacing: 0.08em;">WILDERNESS 3D</div>
+    <div id="bar-wrap"><div id="bar-fill"></div></div>
+    <div id="status" style="font-size: 13px; opacity: 0.8;">Loading WebAssembly world...</div>
+  </div>
+
+  <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+
+  <script>
+    var loaderEl = document.getElementById('loader');
+    var barFill = document.getElementById('bar-fill');
+    var statusEl = document.getElementById('status');
+    var canvasEl = document.getElementById('canvas');
+
+    function syncCanvasSize() {
+      var w = window.innerWidth || document.documentElement.clientWidth || 1280;
+      var h = window.innerHeight || document.documentElement.clientHeight || 800;
+      canvasEl.width = w;
+      canvasEl.height = h;
+    }
+    syncCanvasSize();
+    window.addEventListener('resize', syncCanvasSize);
+
+    function forwardTouchesToWasm(e) {
+      if (e.cancelable) e.preventDefault();
+      if (!window.Module || typeof Module._WebClearTouches !== 'function' || typeof Module._WebPushTouch !== 'function') {
+        return;
+      }
+      var rect = canvasEl.getBoundingClientRect();
+      var scaleX = (rect.width > 0) ? (canvasEl.width / rect.width) : 1.0;
+      var scaleY = (rect.height > 0) ? (canvasEl.height / rect.height) : 1.0;
+
+      Module._WebClearTouches();
+      var list = e.touches;
+      for (var i = 0; i < list.length; i++) {
+        var t = list[i];
+        var x = (t.clientX - rect.left) * scaleX;
+        var y = (t.clientY - rect.top) * scaleY;
+        Module._WebPushTouch(t.identifier, x, y);
+      }
+    }
+
+    document.addEventListener('touchstart', forwardTouchesToWasm, { passive: false });
+    document.addEventListener('touchmove', forwardTouchesToWasm, { passive: false });
+    document.addEventListener('touchend', forwardTouchesToWasm, { passive: false });
+    document.addEventListener('touchcancel', forwardTouchesToWasm, { passive: false });
+
+    var Module = {
+      canvas: canvasEl,
+      setStatus: function (text) {
+        if (!text) {
+          loaderEl.style.display = 'none';
+          return;
+        }
+        statusEl.textContent = text;
+        var m = text.match(/\((\d+)\/(\d+)\)/);
+        if (m) {
+          var pct = Math.round((parseInt(m[1], 10) / parseInt(m[2], 10)) * 100);
+          barFill.style.width = pct + '%';
+        }
+      },
+      onRuntimeInitialized: function () {
+        syncCanvasSize();
+        loaderEl.style.display = 'none';
+      }
+    };
+  </script>
+  {{{ SCRIPT }}}
+</body>
+</html>

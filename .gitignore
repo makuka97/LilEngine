@@ -1,0 +1,9 @@
+﻿build/
+*.exe
+*.o
+*.a
+*.zip
+*.wasm
+*.data
+.DS_Store
+Thumbs.db
